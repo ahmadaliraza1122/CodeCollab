@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  # Development-only services with hot reload
+  mongodb:
+    image: mongo:7.0
+    container_name: codecollab-mongodb-dev
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password123
+      MONGO_INITDB_DATABASE: codecollab
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_dev_data:/data/db
+    networks:
+      - codecollab-dev-network
+
+  redis:
+    image: redis:7.2-alpine
+    container_name: codecollab-redis-dev
+    restart: unless-stopped
+    command: redis-server --appendonly yes --requirepass redis123
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_dev_data:/data
+    networks:
+      - codecollab-dev-network
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.1
+    container_name: codecollab-elasticsearch-dev
+    restart: unless-stopped
+    environment:
+      - node.name=elasticsearch
+      - cluster.name=codecollab-cluster
+      - discovery.type=single-node
+      - bootstrap.memory_lock=true
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+      - xpack.security.enabled=false
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    ports:
+      - "9200:9200"
+    volumes:
+      - elasticsearch_dev_data:/usr/share/elasticsearch/data
+    networks:
+      - codecollab-dev-network
+
+volumes:
+  mongodb_dev_data:
+  redis_dev_data:
+  elasticsearch_dev_data:
+
+networks:
+  codecollab-dev-network:
+    driver: bridge
